@@ -3,7 +3,7 @@
     "runtime": "org.freedesktop.Platform",
     "runtime-version": "26.08",
     "sdk": "org.freedesktop.Sdk",
-    "command": "senjin-aleste-launch",
+    "command": "senjin-aleste-launch.py",
     "finish-args": [
         "--socket=wayland",
         "--socket=pulseaudio",
@@ -41,11 +41,11 @@
             },
             "build-commands": [
                 "mkdir -p /app/bin /app/share/senjin-aleste/game",
-                "sh ./build.sh data/senxin_aleste_apm3.exe",
+                "python3 build.py data/senxin_aleste_apm3.exe",
                 "install -Dm755 out/senjin_aleste /app/bin/senjin_aleste",
                 "cp -a data/. /app/share/senjin-aleste/game/",
                 "install -Dm644 VERSION /app/share/senjin-aleste/VERSION",
-                "install -Dm755 senjin-aleste-launch /app/bin/senjin-aleste-launch",
+                "install -Dm755 senjin-aleste-launch.py /app/bin/senjin-aleste-launch.py",
                 "install -Dm644 io.github.senjinaleste.Recomp.desktop /app/share/applications/io.github.senjinaleste.Recomp.desktop",
                 "install -Dm644 io.github.senjinaleste.Recomp.svg /app/share/icons/hicolor/scalable/apps/io.github.senjinaleste.Recomp.svg",
                 "install -Dm644 io.github.senjinaleste.Recomp.metainfo.xml /app/share/metainfo/io.github.senjinaleste.Recomp.metainfo.xml"
@@ -92,7 +92,7 @@
                 },
                 {
                     "type": "file",
-                    "path": "flatpak/senjin-aleste-launch"
+                    "path": "flatpak/senjin-aleste-launch.py"
                 },
                 {
                     "type": "file",

@@ -5,10 +5,10 @@ Nothing needs to be installed on the Deck.
 
 ## 1. On your PC (Linux or WSL2)
 
-You need your own copy of the game and the native build of this project (`./build.sh`, see README.md).
+You need your own copy of the game and the native build of this project (`./build.py`, see README.md).
 
 ```
-./play.sh deck /path/to/your/game/folder
+./play.py deck /path/to/your/game/folder
 ```
 
 This creates `out/deck/senjin-aleste-deck.tar` (a few GB). It contains the game binary, a static ffmpeg (for the
@@ -26,7 +26,7 @@ game's sound), a Japanese font, a copy of your game files and Deck settings (ful
 
 1. Open **Steam** on the desktop.
 2. **Games** > **Add a Non-Steam Game to My Library...** > **Browse...**
-3. Set the file type filter to **All Files**, open the `senjin-aleste-deck` folder and pick **`aleste-deck.sh`**.
+3. Set the file type filter to **All Files**, open the `senjin-aleste-deck` folder and pick **`aleste-deck.py`**.
 4. Click **Add Selected Programs**. You can rename the entry to "Senjin Aleste" in its Properties.
 
 ## 4. Play

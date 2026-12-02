@@ -30,22 +30,30 @@ Debian / Ubuntu:
 ```sh
 sudo apt install build-essential pkg-config python3-pip libsdl2-dev libfreetype-dev libfontconfig-dev libgl-dev
 pip install capstone pefile        # or: sudo apt install python3-capstone python3-pefile
-./build.sh /path/to/game/senxin_aleste_apm3.exe
+./build.py /path/to/game/senxin_aleste_apm3.exe
 ```
 This generates ~30 MB of C in `recomp/gen/` (never commit or share it) and builds `out/senjin_aleste`.
 The first build takes a few minutes; later builds only recompile the native layer.
 
+The generated code is C; every build, play, tool and test script in the
+repository is Python (`build.py`, `play.py`, `build-flatpak.py`,
+`build_windows.py`, `tools/`, `tests/`). Run the repository checks with:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
 ### 2. Play
 ```sh
-./play.sh deps                         # once: SDL2, ffmpeg, Mesa, a Japanese font (sudo)
-./play.sh /path/to/game/folder         # the folder that contains senxin_aleste_apm3.exe and windata/
+./play.py deps                         # once: SDL2, ffmpeg, Mesa, a Japanese font (sudo)
+./play.py /path/to/game/folder         # the folder that contains senxin_aleste_apm3.exe and windata/
 ```
-- **WSL2**: the game runs on your Windows GPU through Mesa d3d12 (`./play.sh info` shows the renderer).
+- **WSL2**: the game runs on your Windows GPU through Mesa d3d12 (`./play.py info` shows the renderer).
   Games stored on a Windows drive (`/mnt/c/...`) are copied once to `~/.local/share/senjin-aleste/game` because Windows drives are slow from WSL2.
-  WSL2 cannot see USB gamepads: build the Windows tools (below) and `play.sh` starts `out/windows/aleste_pad.exe`, a small XInput relay.
+  WSL2 cannot see USB gamepads: build the Windows tools (below) and `play.py` starts `out/windows/aleste_pad.exe`, a small XInput relay.
 - **Linux**: gamepads are read directly through SDL2, no relay needed. Every connected pad works at once. Pads SDL knows (Xbox, PlayStation, Switch Pro, Steam Deck / Steam Input...) use the Xbox layout by position; extra mappings can go in `gamecontrollerdb.txt` in the game folder (or `SDL_GAMECONTROLLERCONFIG`). Other joysticks (USB arcade sticks and encoders) use a generic layout: hat or first two axes = D-pad, buttons 1-8 = A B X Y LB RB Back Start.
-- **Steam Deck**: `./play.sh deck /path/to/game/folder` builds `out/deck/senjin-aleste-deck.tar` (game binary, static ffmpeg, Japanese font, your game files, Deck settings). Copy it to the Deck, extract it and add `aleste-deck.sh` to Steam as a non-Steam game: step by step in [STEAMDECK.md](STEAMDECK.md).
-- `./play.sh <dir> --soft` forces software rendering, `-v` gives a verbose log (`senjin_aleste.log` in the game folder).
+- **Steam Deck**: `./play.py deck /path/to/game/folder` builds `out/deck/senjin-aleste-deck.tar` (game binary, static ffmpeg, Japanese font, your game files, Deck settings). Copy it to the Deck, extract it and add `aleste-deck.py` to Steam as a non-Steam game: step by step in [STEAMDECK.md](STEAMDECK.md).
+- `./play.py <dir> --soft` forces software rendering, `-v` gives a verbose log (`senjin_aleste.log` in the game folder).
 
 Sound and music are xWMA streams decoded with `ffmpeg` (cache in `~/.cache/senjin_aleste/xwma`).
 
@@ -53,7 +61,7 @@ Sound and music are xWMA streams decoded with `ffmpeg` (cache in `~/.cache/senji
 Build the tools with mingw-w64 (from Linux or WSL2):
 ```sh
 sudo apt install mingw-w64
-sh build_windows.sh            # -> out/windows/apm_x86.dll, launcher.exe, launcher.ini, aleste_pad.exe
+python3 build_windows.py       # -> out/windows/apm_x86.dll, launcher.exe, launcher.ini, aleste_pad.exe
 ```
 In the game folder:
 1. rename the original `apm_x86.dll` to `apm_x86.sega.dll` (keep it: put it back to return to the arcade setup);
@@ -142,7 +150,7 @@ kit/recomp_x86/x86rt.c (runtime helpers) ─────────────
 | Path | Content |
 |---|---|
 | `native/` | native system layer (Linux) |
-| `recomp/` | `recomp_info.json` (function boundaries / jump tables exported from Ghidra — addresses only), `gen.sh`, expected exe hash |
+| `recomp/` | `recomp_info.json` (function boundaries / jump tables exported from Ghidra — addresses only), `gen.py`, expected exe hash |
 | `kit/recomp_x86/` | the x86 -> C generator and its runtime, Ghidra export script |
 | `kit/crt/`, `kit/launcher/`, `kit/version/` | CRT filter, common launcher, version stamping |
 | `src/apm3/` | Windows `apm_x86.dll` replacement and Direct3D 9 overlay |

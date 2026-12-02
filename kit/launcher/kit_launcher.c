@@ -25,7 +25,7 @@
      Display.f1=Plein écran          ;   title=..., pad.map=... ; anything missing stays in the base language
      [pad]                           ; button table for "pad" fields: Name:stored value:XInput mask
      map=Up:1:0x0001,Down:2:0x0002,...,A:11:0x1000   ; masks 0x10000 = LT, 0x20000 = RT
-   Optional icon: icon.ico at the project root (build.sh embeds it, resource no. 2). */
+   Optional icon: icon.ico at the project root (build.py embeds it, resource no. 2). */
 #define WIN32_LEAN_AND_MEAN
 #define UNICODE
 #define _UNICODE

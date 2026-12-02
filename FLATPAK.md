@@ -7,7 +7,7 @@ supplied by the user and are not part of the repository.
 
 - A Flatpak host (Fedora Silverblue, Bazzite, ...) with Toolbx. Fedora Atomic
   ships it; on other systems install it with `sudo dnf install toolbox`.
-- `build-flatpak.sh` re-executes itself inside a toolbox container named
+- `build-flatpak.py` re-executes itself inside a toolbox container named
   `senjin-recomp`, creating it if needed. The first create downloads the
   Fedora toolbox image automatically (`toolbox --assumeyes create`), and inside
   the container the script installs `flatpak` and `flatpak-builder` with `dnf`
@@ -34,7 +34,7 @@ supplied by the user and are not part of the repository.
   sudo dnf install flatpak flatpak-builder
   ```
 
-- The Freedesktop runtime and SDK 26.08. `build-flatpak.sh` installs them
+- The Freedesktop runtime and SDK 26.08. `build-flatpak.py` installs them
   automatically with `flatpak install -y` if they are missing. To install them
   manually instead:
 
@@ -48,7 +48,7 @@ supplied by the user and are not part of the repository.
 
 - Your own game dump: a `.zip`, `.rar` or `.7z` archive, or the extracted
   folder with `senxin_aleste_apm3.exe` and `windata/`. With no argument,
-  `build-flatpak.sh` searches the XDG Downloads and Documents folders.
+  `build-flatpak.py` searches the XDG Downloads and Documents folders.
   Reading RAR/7z needs `bsdtar`, `unrar` or `7z`; ZIP needs nothing extra.
 - `curl` or `wget` for the first build: the script downloads the two Python
   wheels into `flatpak/wheels/`. No source snapshot is needed.
@@ -58,7 +58,7 @@ supplied by the user and are not part of the repository.
 From the repository root (the script enters the toolbox itself):
 
 ```sh
-./build-flatpak.sh
+./build-flatpak.py
 ```
 
 With no argument the script searches the XDG Downloads and Documents folders
@@ -66,13 +66,13 @@ for a `.zip`, `.rar` or `.7z`, looks inside for `senxin_aleste_apm3.exe`,
 checks its SHA-256 against [`recomp/exe.sha256`](recomp/exe.sha256) and writes
 the normalized `game.zip` the manifest expects. You can also pass the dump
 explicitly. Spaces are fine without quotes (the script joins the words again),
-but quote or escape shell metacharacters such as the parentheses and brackets
-in dump names:
+and Python does not treat the parentheses or brackets of a dump name as
+syntax:
 
 ```sh
-./build-flatpak.sh "/path/to/your/dump.zip"
-./build-flatpak.sh /path/to/SenjinAleste.rar
-./build-flatpak.sh "Senxin Aleste (1.02.00)(2022-01-25)(JPN)[Sega ALLS][TP].zip"
+./build-flatpak.py "/path/to/your/dump.zip"
+./build-flatpak.py /path/to/SenjinAleste.rar
+./build-flatpak.py "Senxin Aleste (1.02.00)(2022-01-25)(JPN)[Sega ALLS][TP].zip"
 ```
 
 An existing `game.zip` is reused while its executable hash matches, so the
@@ -92,15 +92,15 @@ builds the checkout you are running from; no source snapshot is needed.
 `io.github.senjinaleste.Recomp.Debug` runtime. It is **not** needed to play:
 the script does not install it and removes one left by an older build, so it
 does not appear as a pinned runtime in `flatpak uninstall --unused`. If you
-want the symbols for `gdb`, run `./build-flatpak.sh --debug`.
+want the symbols for `gdb`, run `./build-flatpak.py --debug`.
 
 The remote is left disabled after the install: the app is built locally, so
 `flatpak update` has nothing to fetch and stays quiet, even if you later move
-or delete the checkout. **To update the app, run `./build-flatpak.sh`
+or delete the checkout. **To update the app, run `./build-flatpak.py`
 again**; it rebuilds and reinstalls from the local repository.
 
 If you prefer to run `flatpak-builder` by hand, make sure `flatpak/wheels/`
-contains the two wheels first (run `./build-flatpak.sh` once, or download them
+contains the two wheels first (run `./build-flatpak.py` once, or download them
 from the URLs in the script), then:
 
 ```sh
@@ -117,7 +117,7 @@ flatpak install --user --reinstall senjin-local \
 flatpak remote-modify --user --disable senjin-local
 ```
 
-`./build-flatpak.sh` does the same, removes the remotes of older builds and
+`./build-flatpak.py` does the same, removes the remotes of older builds and
 keeps the debug runtime out unless you pass `--debug`.
 
 The manifest uses `game.zip`; no particular dump name is hardcoded in the
@@ -126,12 +126,12 @@ repository.
 ### Troubleshooting
 
 - `Unable to get source file 'flatpak/wheels/...'`: run
-  `./build-flatpak.sh` from the repository root; it downloads the wheels into
+  `./build-flatpak.py` from the repository root; it downloads the wheels into
   `flatpak/wheels/`. Do not create `wheels/` at the repository root.
 - `Can't load 'io.github.senjinaleste.Recomp.json'`: you are not in the
   repository root. `cd` to the directory that contains the manifest.
 - `org.freedesktop.Sdk/x86_64/26.08 not installed` or `Unable to find sdk
-  org.freedesktop.Sdk version 26.08`: `build-flatpak.sh` installs the runtime
+  org.freedesktop.Sdk version 26.08`: `build-flatpak.py` installs the runtime
   and SDK automatically, trying your existing user remotes first, then system
   remotes, and finally adding Flathub as a user remote. If that fails, install
   them manually:
@@ -152,11 +152,11 @@ repository.
 
 - `flatpak update` reports `No se encontró la ref. «.../master» en el remoto
   recomp-origin` (or `debug-origin`), or `Unable to update ...: Remote "..."
-  not found`: this comes from an install made by an older `build-flatpak.sh`,
+  not found`: this comes from an install made by an older `build-flatpak.py`,
   which used `flatpak-builder --install`. That command creates throw-away
   `*-origin` remotes pointing at the repository of one particular build, so
   they break as soon as the checkout moves or the repository is rebuilt
-  elsewhere. Run `./build-flatpak.sh` again: it reinstalls the app from the
+  elsewhere. Run `./build-flatpak.py` again: it reinstalls the app from the
   `senjin-local` remote and only then deletes the old `*-origin` remotes (in
   that order, so nothing is left pointing at a deleted remote). Deleting the
   old remotes by hand without reinstalling first makes `flatpak update` fail
@@ -181,7 +181,7 @@ repository.
 After installation, **Senjin Aleste** also appears in the desktop application
 menu (GNOME, KDE, and other freedesktop-compliant environments) with a
 placeholder gamepad icon. The menu entry runs the same
-`senjin-aleste-launch` wrapper, so it uses the writable data directory
+`senjin-aleste-launch.py` wrapper, so it uses the writable data directory
 described below.
 
 You can still start it from a terminal:
@@ -191,7 +191,7 @@ flatpak run io.github.senjinaleste.Recomp
 ```
 
 `flatpak update` leaves the app alone on purpose (the `senjin-local` remote is
-disabled): rebuild with `./build-flatpak.sh` to get a new version, and check
+disabled): rebuild with `./build-flatpak.py` to get a new version, and check
 `flatpak list --app` / `flatpak remote-ls senjin-local` to see what is
 installed locally. `flatpak remotes` hides disabled remotes, so `senjin-local`
 only shows up there with `flatpak remotes --show-disabled`.
@@ -296,7 +296,7 @@ rm -rf ~/.var/app/io.github.senjinaleste.Recomp/data/senjin-aleste
 - No external ffmpeg: the Freedesktop 26.08 runtime ships `ffmpeg`, which the
   game uses for xWMA decoding.
 - Python build dependencies (`capstone`, `pefile`) are downloaded by
-  `build-flatpak.sh` into `flatpak/wheels/` and installed with `--no-index`;
+  `build-flatpak.py` into `flatpak/wheels/` and installed with `--no-index`;
   the Flatpak build itself does not need network access.
 
 ## Japanese font
@@ -323,7 +323,7 @@ rm -rf ~/.var/app/io.github.senjinaleste.Recomp
 
 `flatpak uninstall` also removes the debug runtime. Removing the
 `senjin-local` remote and the `repo/` directory is optional: they are only
-used by `./build-flatpak.sh`, and the remote is disabled, so `flatpak update`
+used by `./build-flatpak.py`, and the remote is disabled, so `flatpak update`
 never reads them. Keep `repo/` if you plan to rebuild (the next build reuses
 it); deleting it only makes the next export start from scratch.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.23 — Python tooling: no shell scripts
+- Every build, play and packaging script is now Python and ends in `.py`: `build-flatpak.py` (the main Flatpak build), `build.py`, `build_native.py`, `build_windows.py`, `play.py`, `recomp/gen.py` and `kit/launcher/build.py`. The old shell scripts are gone. The game itself is still the C generated from your executable plus the C native layer.
+- The Flatpak launcher (`flatpak/senjin-aleste-launch.py`) and the Steam Deck launcher (`aleste-deck.py`) are Python too.
+- Added `tests/`: repository checks run with `python3 -m unittest discover -s tests -v` (Python syntax, manifest and launcher wiring, no leftover shell scripts, and the dump finder).
+- `play.py deck` writes its own archive with Python instead of calling `tar`/`rsync`.
+
 ## v0.6.22 — Flatpak: Wayland only, virgl in VMs and Vulkan via zink
 - The Flatpak drops the X11 fallback: the launcher forces SDL's Wayland driver and refuses to start without a Wayland session.
 - Renderer selection follows the same idea as Racing Club+: a virtio-gpu VM uses OpenGL through virgl; a real GPU prefers Vulkan through Mesa zink. A hidden OpenGL probe (`senjin_aleste --gl-probe`) checks that zink really got a hardware Vulkan device, so the game never falls back silently to llvmpipe/Lavapipe: it goes back to native OpenGL instead.
