@@ -275,7 +275,11 @@ def japanese_font():
 
 
 def build_deck(game_argument):
-    game = Path(game_argument or "").resolve()
+    if not game_argument:
+        print("usage: python3 play.py deck /path/to/game/folder "
+              "(senxin_aleste_apm3.exe + windata/)", file=sys.stderr)
+        return 1
+    game = Path(game_argument).resolve()
     if not (game / "senxin_aleste_apm3.exe").is_file() or not (game / "windata").is_dir():
         print("usage: python3 play.py deck /path/to/game/folder "
               "(senxin_aleste_apm3.exe + windata/)", file=sys.stderr)

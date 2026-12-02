@@ -49,6 +49,11 @@ def copy_missing(source, destination):
 
 
 def make_writable(folder):
+    folder = Path(folder)
+    try:
+        os.chmod(folder, os.stat(folder).st_mode | stat.S_IWUSR)
+    except OSError:
+        pass
     for root, dirs, files in os.walk(folder):
         for name in dirs + files:
             path = os.path.join(root, name)
