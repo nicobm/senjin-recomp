@@ -57,7 +57,7 @@ supplied by the user and are not part of the repository.
 From the repository root (the script enters the toolbox itself):
 
 ```sh
-./build.py
+python3 build.py
 ```
 
 With no argument the script searches the XDG Downloads and Documents folders
@@ -69,9 +69,9 @@ and Python does not treat the parentheses or brackets of a dump name as
 syntax:
 
 ```sh
-./build.py "/path/to/your/dump.zip"
-./build.py /path/to/SenjinAleste.rar
-./build.py "Senxin Aleste (1.02.00)(2022-01-25)(JPN)[Sega ALLS][TP].zip"
+python3 build.py "/path/to/your/dump.zip"
+python3 build.py /path/to/SenjinAleste.rar
+python3 build.py "Senxin Aleste (1.02.00)(2022-01-25)(JPN)[Sega ALLS][TP].zip"
 ```
 
 An existing `game.zip` is reused while its executable hash matches, so the
@@ -91,15 +91,15 @@ builds the checkout you are running from; no source snapshot is needed.
 `io.github.senjinaleste.Recomp.Debug` runtime. It is **not** needed to play:
 the script does not install it and removes one left by an older build, so it
 does not appear as a pinned runtime in `flatpak uninstall --unused`. If you
-want the symbols for `gdb`, run `./build.py --debug`.
+want the symbols for `gdb`, run `python3 build.py --debug`.
 
 The remote is left disabled after the install: the app is built locally, so
 `flatpak update` has nothing to fetch and stays quiet, even if you later move
-or delete the checkout. **To update the app, run `./build.py`
+or delete the checkout. **To update the app, run `python3 build.py`
 again**; it rebuilds and reinstalls from the local repository.
 
 If you prefer to run `flatpak-builder` by hand, make sure `flatpak/wheels/`
-contains the two wheels first (run `./build.py` once, or download them
+contains the two wheels first (run `python3 build.py` once, or download them
 from the URLs in the script), then:
 
 ```sh
@@ -116,7 +116,7 @@ flatpak install --user --reinstall senjin-local \
 flatpak remote-modify --user --disable senjin-local
 ```
 
-`./build.py` does the same, removes the remotes of older builds and
+`python3 build.py` does the same, removes the remotes of older builds and
 keeps the debug runtime out unless you pass `--debug`.
 
 The manifest uses `game.zip`; no particular dump name is hardcoded in the
@@ -125,7 +125,7 @@ repository.
 ### Troubleshooting
 
 - `Unable to get source file 'flatpak/wheels/...'`: run
-  `./build.py` from the repository root; it downloads the wheels into
+  `python3 build.py` from the repository root; it downloads the wheels into
   `flatpak/wheels/`. Do not create `wheels/` at the repository root.
 - `Can't load 'io.github.senjinaleste.Recomp.yml'`: you are not in the
   repository root. `cd` to the directory that contains the manifest.
@@ -147,7 +147,7 @@ repository.
   which used `flatpak-builder --install`. That command creates throw-away
   `*-origin` remotes pointing at the repository of one particular build, so
   they break as soon as the checkout moves or the repository is rebuilt
-  elsewhere. Run `./build.py` again: it reinstalls the app from the
+  elsewhere. Run `python3 build.py` again: it reinstalls the app from the
   `senjin-local` remote and only then deletes the old `*-origin` remotes (in
   that order, so nothing is left pointing at a deleted remote). Deleting the
   old remotes by hand without reinstalling first makes `flatpak update` fail
@@ -182,7 +182,7 @@ flatpak run io.github.senjinaleste.Recomp
 ```
 
 `flatpak update` leaves the app alone on purpose (the `senjin-local` remote is
-disabled): rebuild with `./build.py` to get a new version, and check
+disabled): rebuild with `python3 build.py` to get a new version, and check
 `flatpak list --app` / `flatpak remote-ls senjin-local` to see what is
 installed locally. `flatpak remotes` hides disabled remotes, so `senjin-local`
 only shows up there with `flatpak remotes --show-disabled`.
@@ -314,7 +314,7 @@ rm -rf ~/.var/app/io.github.senjinaleste.Recomp
 
 `flatpak uninstall` also removes the debug runtime. Removing the
 `senjin-local` remote and the `repo/` directory is optional: they are only
-used by `./build.py`, and the remote is disabled, so `flatpak update`
+used by `python3 build.py`, and the remote is disabled, so `flatpak update`
 never reads them. Keep `repo/` if you plan to rebuild (the next build reuses
 it); deleting it only makes the next export start from scratch.
 

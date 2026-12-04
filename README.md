@@ -27,7 +27,7 @@ Other builds will not match `recomp/recomp_info.json`.
 ## Build and install
 
 ```sh
-./build.py ["/path/to/your/dump.zip"]     # also .rar / .7z / a folder; auto-search if omitted
+python3 build.py ["/path/to/your/dump.zip"]     # also .rar / .7z / a folder; auto-search if omitted
 ```
 
 `build.py` uses `flatpak-builder` and the YAML manifest, re-executes itself inside a Toolbx container on Fedora
@@ -35,7 +35,7 @@ Atomic, and installs the Freedesktop runtime and SDK from the **system `flathub`
 disabled, `pkexec` opens GNOME's administrator password dialog to enable it. All build sources are local; the two
 Python wheels needed by the recompiler are fetched once into `flatpak/wheels/`.
 
-Use `./build.py --debug` to also install the `.Debug` runtime (only useful with `gdb`). See
+Use `python3 build.py --debug` to also install the `.Debug` runtime (only useful with `gdb`). See
 [FLATPAK.md](FLATPAK.md) for details and troubleshooting.
 
 Every build/tool/test script is Python. Run the repository checks with:
