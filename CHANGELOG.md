@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.6.26 — Pause on Select, Start confirms
+- The gamepad's middle buttons have their conventional roles again: **Select / Back (View)** pauses the game (the screen dims, sound stops), and **Start** sends the game's Start/confirm input, exactly like Enter on the keyboard. Pause is selectable in `aleste.ini` (`BUTTON_PAUSE=6`) as before.
+- Keyboard controls are unchanged: P and Pause freeze the game with the dimmed screen, Enter is Start/confirm, arrows or W A S D move, and Z X C V or J K L I shoot.
+- The Aime-state guard that kept the Start press in the attract screen from pausing is gone: it is no longer needed with Pause on Select.
+
 ## v0.6.25 — One Flatpak-only build script
 - There is a single build entry point, `build.py`. `build-flatpak.py`, `build_native.py`, `build_windows.py`, `play.py` and `kit/launcher/build.py` are gone; `build.py` now contains the recompiler/compile step used by the manifest and drives the whole Flatpak build and install. There is no native build or native launcher script.
 - The manifest is now `io.github.senjinaleste.Recomp.yml` (YAML instead of JSON). The app stays 100 % Wayland and network-free (`--unshare=network`); all build sources are local.

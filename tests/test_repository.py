@@ -132,14 +132,19 @@ class RecompTest(unittest.TestCase):
 
 
 class InputDefaultsTest(unittest.TestCase):
-    def test_pause_defaults_to_start(self):
-        # Start (XInput no. 5) pauses in play and still confirms the menus (#9).
+    def test_select_pauses_and_start_confirms(self):
+        # Select/Back (XInput no. 6) pauses; Start (no. 5) stays the game's
+        # Start/confirm input, like Enter on the keyboard.
         for name in ("native/sa_config.c", "src/apm3/apm3.c"):
             with self.subTest(source=name):
-                self.assertIn("{ 11, 12, 13, 14, 5, 0 }",
+                self.assertIn("{ 11, 12, 13, 14, 6, 0 }",
                               (ROOT / name).read_text(encoding="utf-8"))
-        self.assertIn("f5=config/BUTTON_PAUSE|pad|Pause||5",
+        self.assertIn("f5=config/BUTTON_PAUSE|pad|Pause||6",
                       (ROOT / "launcher.ini").read_text(encoding="utf-8"))
+        self.assertIn("if (s.btn & 0x10) press(5);",
+                      (ROOT / "src/apm3/apm3.c").read_text(encoding="utf-8"))
+        self.assertIn("if (b & 0x10) PRESS(5);",
+                      (ROOT / "native/sa_misc.c").read_text(encoding="utf-8"))
 
 
 class FindGameTest(unittest.TestCase):

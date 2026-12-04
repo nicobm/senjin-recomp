@@ -1,6 +1,6 @@
 /* pause.c - Senjin Aleste, apm_x86.dll: pause of the port, and gamepad input cleanup.
  *
- * Pause: the "Pause" function chosen in the launcher (gamepad, default Start) and the P / Pause keys freeze the game.
+ * Pause: the "Pause" function chosen in the launcher (gamepad, default Select/Back) and the P / Pause keys freeze the game.
  * The main thread is held after Present (video.c calls pause_after_present), the game clocks imported by the exe
  * (QueryPerformanceCounter, GetTickCount, timeGetTime) stand still and the XAudio2 engine is stopped. The game's own
  * pause input (cabinet button 5) has no visible effect on this build, so the DLL no longer sends it (apm3.c).

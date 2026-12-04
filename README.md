@@ -71,12 +71,14 @@ Sound and music are xWMA streams decoded with `ffmpeg` bundled in the Flatpak.
 | Power-up | X or K | B |
 | Rapid shot | C or L | X |
 | Blow | V or I | Y |
-| Pause (the whole game, sound included) | P or Pause | Start |
+| Pause (the whole game, sound included; screen dims) | P or Pause | Select / Back (View) |
 | Fullscreen on/off | F11 or Alt+Enter | — |
 | TATE mode on/off (vertical monitor) | F7 | — |
 | Bezel on/off | F8 | — |
 | CRT filter level | F9 | — |
 | Quit | Esc | — |
+
+The gamepad's **Start** button is the game's Start/confirm input, exactly like **Enter** on the keyboard; **Select / Back (View)** pauses and dims the screen, like **P** and **Pause** on the keyboard. Movement (arrows or W A S D) and shooting (Z X C V or J K L I) are unchanged.
 
 The left stick works exactly like the D-pad. Both keyboard layouts (arrows + Z X C V, W A S D + J K L I) work at the same time; letter keys are read by **physical position** (shown here with their QWERTY names), so they sit in the same places on AZERTY, QWERTZ and other layouts (on AZERTY: Z Q S D to move, W X C V for the buttons). Menus confirm with **Shot**. The gamepad buttons can be reassigned with `BUTTON_*` in `aleste.ini`.
 
@@ -93,7 +95,7 @@ BUTTON_01=11              ; Shot      (launcher numbers: 1-4 D-pad, 5 Start, 6 B
 BUTTON_02=12              ; Power-up
 BUTTON_03=13              ; Rapid shot
 BUTTON_04=14              ; Blow
-BUTTON_PAUSE=5            ; Start (in-game pause; keeps working to confirm menus)
+BUTTON_PAUSE=6            ; Select / Back (View): in-game pause, screen dims
 BUTTON_RESET=0
 [video]
 crt=0                     ; 0-3 (F9)
