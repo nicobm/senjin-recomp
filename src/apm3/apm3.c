@@ -17,6 +17,8 @@ typedef DWORD D;
 static wchar_t g_root[MAX_PATH];          /* exe folder, with trailing '\' */
 static char g_ini[MAX_PATH], g_cfg[MAX_PATH], g_log[MAX_PATH];
 static int g_online = 0, g_log_on = 0;
+static int start_win;                       /* Start -> KEY CONFIG transition (apm_start_hidden, below) */
+static volatile int *gp(DWORD a);           /* game variable, adjusted for ASLR */
 static wchar_t g_gameid[16] = L"SBRF", g_keychip[64] = L"A00E01A0000000000", g_location[64] = L"PC";
 
 static void logf_(const char *fmt, ...) {
@@ -30,7 +32,7 @@ static void logf_(const char *fmt, ...) {
 /* Buttons: the launcher picks which gamepad button (XInput no. 1-14) does Shot / Power-up / Semi-auto / Blow /
  * Pause / Reset (g_padmap); config.txt gets fixed values = cabinet buttons 1 to 6 (inputs 6..11), like the
  * native Linux version. Cabinet menus confirm with cabinet button 1, i.e. with the button assigned to Shot. */
-static int g_padmap[6] = { 11, 12, 13, 14, 6, 0 };
+static int g_padmap[6] = { 11, 12, 13, 14, 5, 0 };
 static const char *g_padkeys[6] = { "BUTTON_01", "BUTTON_02", "BUTTON_03", "BUTTON_04", "BUTTON_PAUSE", "BUTTON_RESET" };
 /* Settings shared between the launcher and the game (3-way merge, same as the native build's sa_config.c):
  * aleste.ini [config] = launcher values; config.txt = the game's own file (it rewrites it: menu cursors STORY_*,
@@ -162,12 +164,21 @@ static const struct { UINT sc; int n; } kscan[] = { { 0x2C, 6 }, { 0x2D, 7 }, { 
 static int key_phys(UINT sc) { UINT vk = MapVirtualKeyA(sc, 1 /* MAPVK_VSC_TO_VK */); return vk && (GetAsyncKeyState((int)vk) & 0x8000); }
 static void press(int n) { if (n >= 1 && n <= 14) g_cur |= 1u << (n + 1); }
 static void aime_skip(void); static void keycfg_fix(void);
-/* pause control held: gamepad button of the launcher's "Pause" function, or P / Pause key (game window in front) */
+/* pause control held: gamepad button of the launcher's "Pause" function, or P / Pause key (game window in front).
+ * With the default Start binding, Start also confirms "PRESS START BUTTON": the game leaves its attract state
+ * (0x8efa30 == 0) on that same press. A fresh Start press seen with a different state, or during the hidden
+ * Start transition (#5), is a menu confirm, not a pause: ignore it until the button is released. */
+static int pause_prev, pause_block;
 int apm_pause_down(void) {
-    XST s; int x = g_padmap[4];
-    if (x >= 1 && x <= 14 && pXInputGetState && !pXInputGetState(0, &s) && (s.btn & xbit[x])) return 1;
+    XST s; int x = g_padmap[4], pad = 0;
+    if (x >= 1 && x <= 14 && pXInputGetState && !pXInputGetState(0, &s) && (s.btn & xbit[x])) pad = 1;
     HWND fg = GetForegroundWindow(); DWORD pid = 0; if (fg) GetWindowThreadProcessId(fg, &pid);
-    return pid == GetCurrentProcessId() && (key_phys(0x19 /* P */) || (GetAsyncKeyState(VK_PAUSE) & 0x8000));
+    int key = pid == GetCurrentProcessId() && (key_phys(0x19 /* P */) || (GetAsyncKeyState(VK_PAUSE) & 0x8000));
+    int down = pad || key;
+    if (x == 5 && pad && !pause_prev && (start_win || *gp(0x8efa30) != 0)) pause_block = 1;
+    if (!down) pause_block = 0;
+    pause_prev = down;
+    return down && !pause_block;
 }
 static void poll(void) {
     g_prev = g_cur; g_cur = 0;
@@ -280,7 +291,7 @@ D API Backup_setupRecords(D a, D b) { return 1; }
  * state 0x8efa30 0 -> 1) until the KEY CONFIG init writes 5 to 0x104c3e4 (preset to a marker), frames are not presented
  * (video.c) and source voices started meanwhile are held (pause.c): those started in the frame where KEY CONFIG begins
  * are played, the others dropped. At most 240 frames; [apm] aime=1 keeps the original screens. */
-static int start_win, start_n, start_prev; static DWORD g_frame;
+static int start_n, start_prev; static DWORD g_frame;
 void pause_audio_start_end(DWORD frame);           /* pause.c */
 DWORD apm_game_frame(void) { return g_frame; }
 static volatile int *gp(DWORD a) { return (volatile int *)((BYTE *)GetModuleHandleA(NULL) + (a - 0x400000)); }

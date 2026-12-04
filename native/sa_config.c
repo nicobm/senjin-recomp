@@ -10,7 +10,7 @@ static char *slurp(const char *path, long *n) {
     char *b = malloc((size_t)*n + 1); if (fread(b, 1, (size_t)*n, f) != (size_t)*n) {} fclose(f); b[*n] = 0; return b;
 }
 /* gamepad buttons chosen in the launcher (XInput no. 1-14) for: Shot, Power-up, Semi-auto, Blow, Pause, Reset */
-int sa_padmap[6] = { 11, 12, 13, 14, 6, 0 };
+int sa_padmap[6] = { 11, 12, 13, 14, 5, 0 };
 static const char *padkeys[6] = { "BUTTON_01", "BUTTON_02", "BUTTON_03", "BUTTON_04", "BUTTON_PAUSE", "BUTTON_RESET" };
 /* values fixed in config.txt: the game reads each function from a cabinet button (no. = Input_isOn - 1) */
 static const char *fixkeys[10] = { "BUTTON_UP", "BUTTON_DOWN", "BUTTON_LEFT", "BUTTON_RIGHT", "BUTTON_01", "BUTTON_02", "BUTTON_03", "BUTTON_04", "BUTTON_PAUSE", "BUTTON_RESET" };

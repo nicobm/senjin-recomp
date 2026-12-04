@@ -1,75 +1,66 @@
-# Senjin Aleste — native port
+# Senjin Aleste — Flatpak port
 
 A native **Linux x86-64** build of the arcade shooter *Senjin Aleste* (M2, ALL.Net P-ras Multi Ver.3 / APM3 version),
 made by **static recompilation** of the original Windows executable into C, plus a hand-written native system layer
 (SDL2, OpenGL 3.3, FreeType). No Wine, no emulator, no interpreter.
 
-It also provides a **Windows replacement for `apm_x86.dll`** so the original game runs on a normal Windows PC
-(free play, offline, gamepad, CRT filter) without TeknoParrot.
+`build.py` is the only build script: it generates the C from *your* executable, builds the Flatpak from
+[`io.github.senjinaleste.Recomp.yml`](io.github.senjinaleste.Recomp.yml) and installs it. The app is **Wayland only**
+and runs **without network access** (`--unshare=network`).
 
 > **Legal notice.** This repository contains **no part of the game**: no executable, no data, no generated code, no binaries
-> built from it. You need your own copy of the game. The build scripts translate *your* executable on *your* machine.
+> built from it. You need your own copy of the game. The build script translates *your* executable on *your* machine.
 > Senjin Aleste is © M2 / its respective owners. This project is not affiliated with or endorsed by them.
 > Do not open issues asking where to get the game.
 
 Version: see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Status
-- Fully playable on Linux and WSL2 (WSLg): graphics, sound, music, voices, Japanese system texts, keyboard and gamepad (with rumble).
+- Fully playable: graphics, sound, music, voices, Japanese system texts, keyboard and gamepad (with rumble).
 - Aime (player card) screens are skipped automatically.
 - Options: playfield only without bezel (F8), CRT filter (F9), 60 Hz limiter.
-- Windows: the original executable + this project's `apm_x86.dll` and launcher.
+- 100 % Wayland, no X11 fallback; the Flatpak sandbox has no network.
 
 Tested with the executable whose SHA-256 is in [`recomp/exe.sha256`](recomp/exe.sha256) (title screen "VER. 1.02").
 Other builds will not match `recomp/recomp_info.json`.
 
-## Linux / WSL2
+## Build and install
 
-### 1. Build
-Debian / Ubuntu:
 ```sh
-sudo apt install build-essential pkg-config python3-pip libsdl2-dev libfreetype-dev libfontconfig-dev libgl-dev
-pip install capstone pefile        # or: sudo apt install python3-capstone python3-pefile
-./build.py /path/to/game/senxin_aleste_apm3.exe
+./build.py ["/path/to/your/dump.zip"]     # also .rar / .7z / a folder; auto-search if omitted
 ```
-This generates ~30 MB of C in `recomp/gen/` (never commit or share it) and builds `out/senjin_aleste`.
-The first build takes a few minutes; later builds only recompile the native layer.
 
-The generated code is C; every build, play, tool and test script in the
-repository is Python (`build.py`, `play.py`, `build-flatpak.py`,
-`build_windows.py`, `tools/`, `tests/`). Run the repository checks with:
+`build.py` uses `flatpak-builder` and the YAML manifest, re-executes itself inside a Toolbx container on Fedora
+Atomic, and installs the Freedesktop runtime and SDK from the **system `flathub` remote**. If that remote is
+disabled, `pkexec` opens GNOME's administrator password dialog to enable it. All build sources are local; the two
+Python wheels needed by the recompiler are fetched once into `flatpak/wheels/`.
+
+Use `./build.py --debug` to also install the `.Debug` runtime (only useful with `gdb`). See
+[FLATPAK.md](FLATPAK.md) for details and troubleshooting.
+
+Every build/tool/test script is Python. Run the repository checks with:
 
 ```sh
 python3 -m unittest discover -s tests -v
 ```
 
-### 2. Play
+## Play
+
+Launch it from the desktop entry, or:
+
 ```sh
-./play.py deps                         # once: SDL2, ffmpeg, Mesa, a Japanese font (sudo)
-./play.py /path/to/game/folder         # the folder that contains senxin_aleste_apm3.exe and windata/
+flatpak run io.github.senjinaleste.Recomp
 ```
-- **WSL2**: the game runs on your Windows GPU through Mesa d3d12 (`./play.py info` shows the renderer).
-  Games stored on a Windows drive (`/mnt/c/...`) are copied once to `~/.local/share/senjin-aleste/game` because Windows drives are slow from WSL2.
-  WSL2 cannot see USB gamepads: build the Windows tools (below) and `play.py` starts `out/windows/aleste_pad.exe`, a small XInput relay.
-- **Linux**: gamepads are read directly through SDL2, no relay needed. Every connected pad works at once. Pads SDL knows (Xbox, PlayStation, Switch Pro, Steam Deck / Steam Input...) use the Xbox layout by position; extra mappings can go in `gamecontrollerdb.txt` in the game folder (or `SDL_GAMECONTROLLERCONFIG`). Other joysticks (USB arcade sticks and encoders) use a generic layout: hat or first two axes = D-pad, buttons 1-8 = A B X Y LB RB Back Start.
-- **Steam Deck**: `./play.py deck /path/to/game/folder` builds `out/deck/senjin-aleste-deck.tar` (game binary, static ffmpeg, Japanese font, your game files, Deck settings). Copy it to the Deck, extract it and add `aleste-deck.py` to Steam as a non-Steam game: step by step in [STEAMDECK.md](STEAMDECK.md).
-- `./play.py <dir> --soft` forces software rendering, `-v` gives a verbose log (`senjin_aleste.log` in the game folder).
 
-Sound and music are xWMA streams decoded with `ffmpeg` (cache in `~/.cache/senjin_aleste/xwma`).
+`config.txt`, `aleste.ini`, saves, rankings and replays live in
+`~/.var/app/io.github.senjinaleste.Recomp/data/senjin-aleste/game` and survive updates.
 
-## Windows
-Build the tools with mingw-w64 (from Linux or WSL2):
-```sh
-sudo apt install mingw-w64
-python3 build_windows.py       # -> out/windows/apm_x86.dll, launcher.exe, launcher.ini, aleste_pad.exe
-```
-In the game folder:
-1. rename the original `apm_x86.dll` to `apm_x86.sega.dll` (keep it: put it back to return to the arcade setup);
-2. copy `apm_x86.dll`, `launcher.exe` and `launcher.ini` there;
-3. run `launcher.exe`, set your options and press Play.
+Gamepads are read through SDL2: every connected pad works at once. Pads SDL knows (Xbox, PlayStation, Switch Pro,
+Steam Deck / Steam Input...) use the Xbox layout by position; extra mappings can go in `gamecontrollerdb.txt` in the
+game folder (or `SDL_GAMECONTROLLERCONFIG`). Other joysticks (arcade sticks and encoders) use a generic layout: hat or
+first two axes = D-pad, buttons 1-8 = A B X Y LB RB Back Start.
 
-The DLL is native Windows code: it provides the APM3 services (free play, offline ALL.Net, inputs, settings) and a Direct3D 9 overlay (CRT filter, vsync, playfield-only and TATE modes, fullscreen toggle).
-Only 32-bit Windows binaries are built because the original game is 32-bit.
+Sound and music are xWMA streams decoded with `ffmpeg` bundled in the Flatpak.
 
 ## Controls
 | | Keyboard | Gamepad (default) |
@@ -80,18 +71,17 @@ Only 32-bit Windows binaries are built because the original game is 32-bit.
 | Power-up | X or K | B |
 | Rapid shot | C or L | X |
 | Blow | V or I | Y |
-| Pause (the whole game, sound included) | P or Pause | Back |
+| Pause (the whole game, sound included) | P or Pause | Start |
 | Fullscreen on/off | F11 or Alt+Enter | — |
 | TATE mode on/off (vertical monitor) | F7 | — |
 | Bezel on/off | F8 | — |
 | CRT filter level | F9 | — |
 | Quit | Esc | — |
 
-The left stick works exactly like the D-pad. Both keyboard layouts (arrows + Z X C V, W A S D + J K L I) work at the same time; letter keys are read by **physical position** (shown here with their QWERTY names), so they sit in the same places on AZERTY, QWERTZ and other layouts (on AZERTY: Z Q S D to move, W X C V for the buttons). Menus confirm with **Shot**. Gamepad buttons are set in the launcher (Controls tab: click an action, press a button).
+The left stick works exactly like the D-pad. Both keyboard layouts (arrows + Z X C V, W A S D + J K L I) work at the same time; letter keys are read by **physical position** (shown here with their QWERTY names), so they sit in the same places on AZERTY, QWERTZ and other layouts (on AZERTY: Z Q S D to move, W X C V for the buttons). Menus confirm with **Shot**. The gamepad buttons can be reassigned with `BUTTON_*` in `aleste.ini`.
 
 ## Settings: `aleste.ini`
-Written by `launcher.exe` (Windows) in the game folder; on Linux you can edit it by hand (or run the launcher from WSL2).
-Section `[config]` and the game's own `config.txt` are synchronised at start-up: a value changed in the launcher goes to the game, a value the game changed itself (it remembers its menu choices) comes back to `aleste.ini` and to the launcher. Main keys:
+Edit it by hand in the game folder (`~/.var/app/io.github.senjinaleste.Recomp/data/senjin-aleste/game`). Section `[config]` is synchronised with the game's own `config.txt` at start-up: values set here go to the game, and values the game changed itself (menu cursors) come back to `aleste.ini`. Main keys:
 
 ```ini
 [config]
@@ -103,7 +93,7 @@ BUTTON_01=11              ; Shot      (launcher numbers: 1-4 D-pad, 5 Start, 6 B
 BUTTON_02=12              ; Power-up
 BUTTON_03=13              ; Rapid shot
 BUTTON_04=14              ; Blow
-BUTTON_PAUSE=6
+BUTTON_PAUSE=5            ; Start (in-game pause; keeps working to confirm menus)
 BUTTON_RESET=0
 [video]
 crt=0                     ; 0-3 (F9)
@@ -113,10 +103,9 @@ tate_dir=1                ; TATE: 1 = monitor turned clockwise, 2 = counter-cloc
 latency=1                 ; frames the graphics driver may queue: 0 = driver default, 1 = one (default), 2 = none (lowest input lag, more GPU load)
 [apm]
 aime=0                    ; 1 = keep the Aime card screens and the title card shown after Start
-dinput_pads=0             ; Windows: 1 = let the game read DirectInput (non-XInput) gamepads itself
 ```
 
-The launcher follows the system language (English or French; `lang=en` / `lang=fr` in the `[launcher]` section of `launcher.ini` forces one). Translations live in `[lang.<code>]` sections of `launcher.ini`.
+The game follows the system language (English or Japanese; `LANGUAGE=0/1` above).
 
 Known limitation of `nobezel=1` and `tate=1`: texts drawn outside the playfield ("PRESS START BUTTON" in attract mode, system messages at the bottom) are hidden.
 
@@ -128,7 +117,6 @@ Known limitation of `nobezel=1` and `tate=1`: texts drawn outside the playfield 
 | `SA_NODRAW=1` | run without drawing (measures game logic) |
 | `SA_AUDIO_LOG=1` | audio mixer log |
 | `SA_XINPUT=1` | let the game read XInput itself (normally off: inputs go through the APM3 layer) |
-| `SA_PADNET=port` | WSL2 gamepad relay port (default 47011) |
 | `SA_FONT=path` | force a font file for Japanese texts |
 | `SA_KEYTEST=1` | F1-F12 press raw arcade inputs 3-14; arcade inputs traced in the log |
 | `SA_VPAD=1` / `2` | test: SDL virtual gamepad / generic joystick driven by the `SA_PADNET` relay |
@@ -152,9 +140,8 @@ kit/recomp_x86/x86rt.c (runtime helpers) ─────────────
 | `native/` | native system layer (Linux) |
 | `recomp/` | `recomp_info.json` (function boundaries / jump tables exported from Ghidra — addresses only), `gen.py`, expected exe hash |
 | `kit/recomp_x86/` | the x86 -> C generator and its runtime, Ghidra export script |
-| `kit/crt/`, `kit/launcher/`, `kit/version/` | CRT filter, common launcher, version stamping |
-| `src/apm3/` | Windows `apm_x86.dll` replacement and Direct3D 9 overlay |
-| `src/pad/` | `aleste_pad.exe`, WSL2 gamepad relay |
+| `kit/crt/`, `kit/launcher/`, `kit/version/` | CRT filter, launcher sources and version stamping (legacy Windows tooling) |
+| `src/apm3/`, `src/pad/` | legacy Windows DLL / gamepad relay sources (not built by `build.py`) |
 | `tools/ghidra/` | analysis scripts |
 | `docs/` | documentation and analysis data (addresses only) |
 

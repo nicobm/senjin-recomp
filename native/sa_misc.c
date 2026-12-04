@@ -186,10 +186,11 @@ static void XInputSetState_(void) {   /* rumble: SDL for a local gamepad, Window
 }
 
 /* ---------- pause ----------
- * The "Pause" function of the launcher (gamepad, default Back) and the P / Pause keys freeze the game: sa_d3d9.c holds
+ * The "Pause" function of the launcher (gamepad, default Start) and the P / Pause keys freeze the game: sa_d3d9.c holds
  * the main thread in Present, the game clocks (QueryPerformanceCounter, GetTickCount, timeGetTime) stand still and the
  * XAudio2 mixer stops. The game's own pause input (cabinet button 5) has no visible effect on this build: not sent. */
 volatile int sa_paused;
+static int start_win;                       /* Start -> KEY CONFIG transition (sa_start_hidden, below) */
 static uint64_t pause_total, pause_start;
 static uint64_t mono_ns(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (uint64_t)t.tv_sec * 1000000000ull + (uint64_t)t.tv_nsec; }
 uint64_t sa_clock_ns(void) { uint64_t n = sa_paused ? pause_start : mono_ns(); return n - pause_total; }
@@ -203,13 +204,22 @@ void sa_pause_set(int on) {
     }
     sa_log("pause: %s", on ? "on" : "off");
 }
+/* With the default Start binding, Start also confirms "PRESS START BUTTON": the game leaves its attract state
+ * (0x8efa30 == 0) on that same press. A fresh Start press seen with a different state, or during the hidden Start
+ * transition (#5), is a menu confirm, not a pause: ignore it until the button is released. */
+static int pause_prev, pause_block;
 int sa_pause_button(void) {
     extern uint8_t sa_keys[256]; extern int sa_padmap[6];
     static const uint16_t xb[15] = { 0, 1, 2, 4, 8, 0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x1000, 0x2000, 0x4000, 0x8000 };
     extern uint8_t sa_scan[];
-    if (sa_scan[SDL_SCANCODE_P] || sa_keys[0x13]) return 1;   /* P: physical key */
+    int key = sa_scan[SDL_SCANCODE_P] || sa_keys[0x13];       /* P: physical key */
     uint32_t b; int16_t ax[4]; uint8_t lt, rt; int x = sa_padmap[4];
-    return x >= 1 && x <= 14 && pad_state(&b, ax, &lt, &rt) && (b & xb[x]);
+    int pad = x >= 1 && x <= 14 && pad_state(&b, ax, &lt, &rt) && (b & xb[x]);
+    int down = key || pad;
+    if (x == 5 && pad && !pause_prev && (start_win || rd32(0x8efa30) != 0)) pause_block = 1;
+    if (!down) pause_block = 0;
+    pause_prev = down;
+    return down && !pause_block;
 }
 
 /* ---------- D3DX: math (4x4 float matrices, row-major) ---------- */
@@ -312,7 +322,7 @@ static void getTimeToClosingTime(void) { if (ARG(0)) wr32(ARG(0), 0xFFFFFFFFu); 
  * shown (the last attract frame stays, then KEY CONFIG fades in) and sounds started meanwhile are dropped.
  * Safety: at most 240 frames. [apm] aime=1 keeps the original screens. */
 uint32_t sa_game_frame;                            /* Core_execute calls (one per game frame) */
-static int aime_on = -1, start_win, start_n;
+static int aime_on = -1, start_n;
 int sa_start_dbg;                                   /* SA_FRAMEDUMP: frames after the transition */
 static uint32_t start_prev;
 static void aime_cfg(void) {

@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.6.25 — One Flatpak-only build script
+- There is a single build entry point, `build.py`. `build-flatpak.py`, `build_native.py`, `build_windows.py`, `play.py` and `kit/launcher/build.py` are gone; `build.py` now contains the recompiler/compile step used by the manifest and drives the whole Flatpak build and install. There is no native build or native launcher script.
+- The manifest is now `io.github.senjinaleste.Recomp.yml` (YAML instead of JSON). The app stays 100 % Wayland and network-free (`--unshare=network`); all build sources are local.
+- Flatpak runtimes are always installed from the **system `flathub` remote**. If it is disabled or missing, `build.py` uses `pkexec` to enable/add it, so GNOME asks for the administrator password. No user-remote fallback remains.
+- The Steam Deck package and its guide (`play.py deck`, `STEAMDECK.md`) are removed: launch the app from the desktop entry or `flatpak run io.github.senjinaleste.Recomp`.
+
+## v0.6.24 — Start pauses during play (#9)
+- The gamepad's Start button is now the default Pause button, replacing View/Back (Linux and Windows). Start still confirms "PRESS START BUTTON" and the other menus: the press that starts the game is not taken as a pause, and Start must be released before it can pause during play.
+- The launcher's Pause binding now defaults to Start (`BUTTON_PAUSE=5`). An existing `aleste.ini` keeps the button chosen previously; select Start in the launcher's Controls tab to switch.
+
 ## v0.6.23 — Python tooling: no shell scripts
 - Every build, play and packaging script is now Python and ends in `.py`: `build-flatpak.py` (the main Flatpak build), `build.py`, `build_native.py`, `build_windows.py`, `play.py`, `recomp/gen.py` and `kit/launcher/build.py`. The old shell scripts are gone. The game itself is still the C generated from your executable plus the C native layer.
 - The Flatpak launcher (`flatpak/senjin-aleste-launch.py`) and the Steam Deck launcher (`aleste-deck.py`) are Python too.

@@ -54,9 +54,7 @@ class ScriptsTest(unittest.TestCase):
                 compile(source, str(script), "exec")
 
     def test_entry_points_are_executable(self):
-        for name in ("build-flatpak.py", "build.py", "build_native.py",
-                     "build_windows.py", "play.py", "recomp/gen.py",
-                     "kit/launcher/build.py",
+        for name in ("build.py", "recomp/gen.py",
                      "flatpak/senjin-aleste-launch.py"):
             path = ROOT / name
             with self.subTest(script=name):
@@ -66,46 +64,45 @@ class ScriptsTest(unittest.TestCase):
                                 .startswith("#!/usr/bin/env python3"),
                                 "%s has no python3 shebang" % name)
 
-    def test_launchers_are_python(self):
-        module = load_module("senjin_play", ROOT / "play.py")
-        self.assertTrue(module.DECK_LAUNCHER.startswith("#!/usr/bin/env python3"))
-        self.assertNotIn(".sh", module.DECK_LAUNCHER)
-        compile(module.DECK_LAUNCHER, "aleste-deck.py", "exec")
+    def test_single_build_script(self):
+        for name in ("build-flatpak.py", "build_native.py", "build_windows.py",
+                     "kit/launcher/build.py", "play.py", "STEAMDECK.md",
+                     "io.github.senjinaleste.Recomp.json"):
+            with self.subTest(script=name):
+                self.assertFalse((ROOT / name).exists(),
+                                 "%s should be gone" % name)
 
     def test_help_does_not_need_a_build_environment(self):
-        for name in ("build-flatpak.py", "play.py", "build.py"):
-            with self.subTest(script=name):
-                proc = subprocess.run([sys.executable, str(ROOT / name), "--help"],
-                                      stdout=subprocess.PIPE,
-                                      stderr=subprocess.PIPE, text=True)
-                self.assertEqual(proc.returncode, 0, proc.stderr)
-                self.assertTrue((proc.stdout + proc.stderr).strip(),
-                                "%s printed no help" % name)
+        proc = subprocess.run([sys.executable, str(ROOT / "build.py"), "--help"],
+                              stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue((proc.stdout + proc.stderr).strip(),
+                        "build.py printed no help")
 
 
 class ManifestTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.path = ROOT / "io.github.senjinaleste.Recomp.json"
-        cls.manifest = json.loads(cls.path.read_text(encoding="utf-8"))
+        cls.path = ROOT / "io.github.senjinaleste.Recomp.yml"
+        cls.text = cls.path.read_text(encoding="utf-8")
 
     def test_command_is_the_python_launcher(self):
-        self.assertEqual(self.manifest["command"], "senjin-aleste-launch.py")
+        self.assertIn("command: senjin-aleste-launch.py", self.text)
 
     def test_build_runs_python(self):
-        commands = []
-        for module in self.manifest["modules"]:
-            commands.extend(module.get("build-commands", []))
-        joined = "\n".join(commands)
-        self.assertIn("python3 build.py data/senxin_aleste_apm3.exe", joined)
-        self.assertNotIn("sh ./build.sh", joined)
+        self.assertIn("python3 build.py --native data/senxin_aleste_apm3.exe",
+                      self.text)
+        self.assertNotIn("sh ./build.sh", self.text)
+
+    def test_wayland_and_no_network(self):
+        self.assertIn("--socket=wayland", self.text)
+        self.assertIn("--unshare=network", self.text)
+        self.assertNotIn("--socket=x11", self.text)
+        self.assertNotIn("--share=network", self.text)
 
     def test_launcher_source_exists(self):
-        sources = []
-        for module in self.manifest["modules"]:
-            sources.extend(module.get("sources", []))
-        paths = [source.get("path") for source in sources if source.get("path")]
-        self.assertIn("flatpak/senjin-aleste-launch.py", paths)
+        self.assertIn("path: flatpak/senjin-aleste-launch.py", self.text)
         for name in ("flatpak/senjin-aleste-launch.py",
                      "flatpak/io.github.senjinaleste.Recomp.desktop",
                      "flatpak/io.github.senjinaleste.Recomp.svg",
@@ -131,6 +128,17 @@ class RecompTest(unittest.TestCase):
         self.assertIsInstance(data["functions"], list)
         self.assertTrue(data["functions"])
         self.assertIn("entry", data["functions"][0])
+
+
+class InputDefaultsTest(unittest.TestCase):
+    def test_pause_defaults_to_start(self):
+        # Start (XInput no. 5) pauses in play and still confirms the menus (#9).
+        for name in ("native/sa_config.c", "src/apm3/apm3.c"):
+            with self.subTest(source=name):
+                self.assertIn("{ 11, 12, 13, 14, 5, 0 }",
+                              (ROOT / name).read_text(encoding="utf-8"))
+        self.assertIn("f5=config/BUTTON_PAUSE|pad|Pause||5",
+                      (ROOT / "launcher.ini").read_text(encoding="utf-8"))
 
 
 class FindGameTest(unittest.TestCase):
