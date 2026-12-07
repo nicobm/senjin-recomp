@@ -30,8 +30,10 @@ Other builds will not match `recomp/recomp_info.json`.
 python3 build.py ["/path/to/your/dump.zip"]     # also .rar / .7z / a folder; auto-search if omitted
 ```
 
-`build.py` uses `flatpak-builder` and the YAML manifest, re-executes itself inside a Toolbx container on Fedora
-Atomic, and installs the Freedesktop runtime and SDK from the **system `flathub` remote**. If that remote is
+`build.py` uses `flatpak-builder` and the YAML manifest, and installs the Freedesktop runtime and SDK from the
+**system `flathub` remote**. An installed `flatpak-builder` is used directly; without it the script re-executes
+itself inside a Toolbx container, and with neither it explains how to install `flatpak-builder` natively or with
+Distrobox. If the `flathub` remote is
 disabled, `pkexec` opens GNOME's administrator password dialog to enable it. All build sources are local; the two
 Python wheels needed by the recompiler are fetched once into `flatpak/wheels/`.
 

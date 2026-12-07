@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — Build tool selection
+- `build.py` picks the Flatpak tooling in a fixed order: an installed `flatpak-builder` is used directly (no container); if it is missing, the script enters a Toolbx container, creating it and installing `flatpak`/`flatpak-builder` there; if neither exists, it does not touch the host and explains the two options: install `flatpak-builder` natively with the detected package manager, or install Distrobox and build inside a container.
+
 ## v0.6.26 — Pause on Select, Start confirms
 - The gamepad's middle buttons have their conventional roles again: **Select / Back (View)** pauses the game (the screen dims, sound stops), and **Start** sends the game's Start/confirm input, exactly like Enter on the keyboard. Pause is selectable in `aleste.ini` (`BUTTON_PAUSE=6`) as before.
 - Keyboard controls are unchanged: P and Pause freeze the game with the dimmed screen, Enter is Start/confirm, arrows or W A S D move, and Z X C V or J K L I shoot.

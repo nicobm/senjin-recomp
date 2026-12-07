@@ -5,34 +5,37 @@ supplied by the user and are not part of the repository.
 
 ## Prerequisites
 
-- A Flatpak host (Fedora Silverblue, Bazzite, ...) with Toolbx. Fedora Atomic
-  ships it; on other systems install it with `sudo dnf install toolbox`.
-- `build.py` re-executes itself inside a toolbox container named
-  `senjin-recomp`, creating it if needed. The first create downloads the
-  Fedora toolbox image automatically (`toolbox --assumeyes create`), and inside
-  the container the script installs `flatpak` and `flatpak-builder` with `dnf`
-  if they are missing. Use `SENJIN_TOOLBOX=name` to choose another container,
-  or enter one yourself with `toolbox enter` and run the script there.
-  On systems without Toolbx (Debian, Arch, Alpine, plain Fedora, ...) the
-  script does not install anything on the host: it prints the package-manager
-  command for the detected distribution (`apt`, `dnf`, `pacman`, `zypper`,
-  `apk`, `rpm-ostree`, ...).
+- `flatpak-builder` (and `flatpak`). `build.py` looks for it in this order:
+  1. A `flatpak-builder` already installed on the system: that binary is used
+     directly, no container.
+  2. Toolbx (Fedora Silverblue, Bazzite, ... ship it): the script re-executes
+     itself inside a toolbox container named `senjin-recomp`, creating it if
+     needed. The first create downloads the Fedora toolbox image automatically
+     (`toolbox --assumeyes create`), and inside the container the script
+     installs `flatpak` and `flatpak-builder` with `dnf` if they are missing.
+     Use `SENJIN_TOOLBOX=name` to choose another container, or enter one
+     yourself with `toolbox enter` and run the script there.
+  3. Neither of the two: the script does not touch the host. It prints the two
+     ways to get `flatpak-builder`:
+     - natively, with the package-manager command detected for the
+       distribution (`apt`, `dnf`, `pacman`, `zypper`, `apk`, `rpm-ostree`,
+       ...);
+     - or with Distrobox, building inside a container:
+
+       ```sh
+       distrobox create --name senjin-recomp \
+           --image quay.io/toolbx/ubuntu-toolbox:24.04
+       distrobox enter senjin-recomp -- \
+           sudo apt install flatpak flatpak-builder
+       distrobox enter senjin-recomp -- python3 build.py
+       ```
 
   On every run it also updates the toolbox packages
-  (`sudo dnf upgrade --refresh -y`) and the Freedesktop runtime/SDK
-  (`flatpak update`). Set `SENJIN_NO_UPDATE=1` to skip both,
-  `SENJIN_NO_DNF_UPDATE=1` to skip only the toolbox, or
+  (`sudo dnf upgrade --refresh -y`, only when inside Toolbx) and the
+  Freedesktop runtime/SDK (`flatpak update`). Set `SENJIN_NO_UPDATE=1` to skip
+  both, `SENJIN_NO_DNF_UPDATE=1` to skip only the toolbox, or
   `SENJIN_NO_FLATPAK_UPDATE=1` to skip only the runtime/SDK. The two Python
   wheels stay pinned to their versions and SHA-256; they are not upgraded.
-
-  To do it by hand instead:
-
-  ```sh
-  toolbox create --assumeyes
-  toolbox enter
-  # inside the toolbox, if needed:
-  sudo dnf install flatpak flatpak-builder
-  ```
 
 - The Freedesktop runtime and SDK 26.08. `build.py` installs them
   automatically from the **system `flathub` remote** if they are missing. If
@@ -54,7 +57,8 @@ supplied by the user and are not part of the repository.
 
 ## Build
 
-From the repository root (the script enters the toolbox itself):
+From the repository root (the script enters the toolbox itself if
+`flatpak-builder` is not installed):
 
 ```sh
 python3 build.py

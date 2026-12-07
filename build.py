@@ -10,6 +10,11 @@ desde `io.github.senjinaleste.Recomp.yml`, usando el código del repositorio y
 tu volcado del juego.  Sin ruta, busca el volcado en Descargas y Documentos.
 `--debug` instala también el runtime .Debug (solo para gdb).
 
+Orden de herramientas: si `flatpak-builder` está instalado se usa ese binario
+del sistema; si no, se entra en un contenedor Toolbx (creándolo si hace
+falta) e instala allí; si tampoco hay Toolbx, el script no toca el host: explica
+cómo instalar flatpak-builder nativamente o con Distrobox.
+
 La app es 100 % Wayland y se ejecuta sin red (`--unshare=network` en el
 manifest): no hay lanzador nativo ni script de juego separado.  Se lanza desde
 el .desktop o con `flatpak run io.github.senjinaleste.Recomp`.
@@ -216,38 +221,71 @@ def toolbox_has_container(name):
     return False
 
 
-def print_install_hint():
-    """Systems without Toolbx (Debian, Arch, Alpine, plain Fedora, ...): do not
-    touch the host, just explain the command for the local package manager."""
-    os_name = "your distribution"
+def system_name():
+    name = "your distribution"
     try:
         for line in Path("/etc/os-release").read_text(encoding="utf-8").splitlines():
             if line.startswith("PRETTY_NAME="):
-                os_name = line.split("=", 1)[1].strip().strip('"')
+                name = line.split("=", 1)[1].strip().strip('"')
                 break
-            if line.startswith("NAME=") and os_name == "your distribution":
-                os_name = line.split("=", 1)[1].strip().strip('"')
+            if line.startswith("NAME=") and name == "your distribution":
+                name = line.split("=", 1)[1].strip().strip('"')
                 break
     except OSError:
         pass
-    print("  Detected: %s" % os_name, file=sys.stderr)
-    hints = (
-        ("rpm-ostree", "sudo rpm-ostree install flatpak flatpak-builder"),
-        ("apt", "sudo apt install flatpak flatpak-builder"),
-        ("apt-get", "sudo apt-get install flatpak flatpak-builder"),
-        ("dnf", "sudo dnf install flatpak flatpak-builder"),
-        ("pacman", "sudo pacman -S flatpak flatpak-builder"),
-        ("zypper", "sudo zypper install flatpak flatpak-builder"),
+    return name
+
+
+def install_command(packages):
+    """The local package manager command that installs `packages`, or ""."""
+    managers = (
+        ("rpm-ostree", "sudo rpm-ostree install %s"),
+        ("apt", "sudo apt install %s"),
+        ("apt-get", "sudo apt-get install %s"),
+        ("dnf", "sudo dnf install %s"),
+        ("pacman", "sudo pacman -S %s"),
+        ("zypper", "sudo zypper install %s"),
+        ("apk", "sudo apk add %s"),
+        ("xbps-install", "sudo xbps-install %s"),
     )
-    for tool, command in hints:
+    for tool, template in managers:
         if shutil.which(tool):
-            print("  Install them with:", file=sys.stderr)
-            print("    %s" % command, file=sys.stderr)
-            break
+            return template % packages
+    return ""
+
+
+def print_install_hint():
+    """Neither flatpak-builder nor Toolbx is available (Debian, Arch, Alpine,
+    plain Fedora, ...): do not touch the host, just explain the two ways to get
+    flatpak-builder, natively or with a Distrobox container."""
+    name = system_name()
+    print("  Detected: %s" % name, file=sys.stderr)
+    print("", file=sys.stderr)
+    print("  Option 1 - install flatpak-builder natively:", file=sys.stderr)
+    command = install_command("flatpak flatpak-builder")
+    if command:
+        print("    %s" % command, file=sys.stderr)
     else:
-        print("  Install the packages 'flatpak' and 'flatpak-builder' with your",
+        print("    install the packages 'flatpak' and 'flatpak-builder' with the",
               file=sys.stderr)
-        print("  distribution's package manager.", file=sys.stderr)
+        print("    package manager of %s." % name, file=sys.stderr)
+    print("", file=sys.stderr)
+    print("  Option 2 - install Distrobox and build inside a container:",
+          file=sys.stderr)
+    command = install_command("distrobox")
+    if command:
+        print("    %s" % command, file=sys.stderr)
+    else:
+        print("    install distrobox (https://distrobox.it) with your package",
+              file=sys.stderr)
+        print("    manager.", file=sys.stderr)
+    print("    distrobox create --name senjin-recomp "
+          "--image quay.io/toolbx/ubuntu-toolbox:24.04", file=sys.stderr)
+    print("    distrobox enter senjin-recomp -- "
+          "sudo apt install flatpak flatpak-builder", file=sys.stderr)
+    print("    # inside that container, from this repository:",
+          file=sys.stderr)
+    print("    python3 build.py", file=sys.stderr)
     print("  Then run this script again.", file=sys.stderr)
 
 
@@ -469,13 +507,16 @@ def main(argv):
             words.append(arg)
     game_input = " ".join(words)
 
-    # On Fedora Atomic, flatpak-builder lives in a toolbox.  Re-exec there;
-    # --assumeyes makes `toolbox create` download the image without asking.
-    if (not in_toolbox() and not in_container()
-            and (not shutil.which("flatpak") or not shutil.which("flatpak-builder"))):
+    # Tool order: a flatpak-builder already on the system wins.  Otherwise use
+    # Toolbx, creating the container and installing flatpak-builder inside it.
+    # With neither available, stop and explain the two ways to install it.
+    builder = shutil.which("flatpak-builder")
+    if not builder and not in_toolbox() and not in_container():
         if not shutil.which("toolbox"):
-            fail("flatpak and/or flatpak-builder are missing and toolbox is "
-                 "not available.")
+            print("error: flatpak-builder is not installed and Toolbx is not "
+                  "available.", file=sys.stderr)
+            print_install_hint()
+            return 1
         name = os.environ.get("SENJIN_TOOLBOX", "senjin-recomp")
         if not toolbox_has_container(name):
             print("Creating the toolbox container %s..." % name)
@@ -490,12 +531,13 @@ def main(argv):
     os.chdir(ROOT)
     update_toolbox_packages()
 
-    if not shutil.which("flatpak") or not shutil.which("flatpak-builder"):
-        if in_toolbox() and shutil.which("dnf"):
-            print("Installing flatpak and flatpak-builder in the toolbox...")
+    if not shutil.which("flatpak") or not builder:
+        if (in_toolbox() or in_container()) and shutil.which("dnf"):
+            print("Installing flatpak and flatpak-builder in the container...")
             if install_flatpak_packages().returncode != 0:
                 fail("could not install flatpak/flatpak-builder automatically.")
-        if not shutil.which("flatpak") or not shutil.which("flatpak-builder"):
+        builder = shutil.which("flatpak-builder")
+        if not shutil.which("flatpak") or not builder:
             print("error: flatpak and flatpak-builder are required.",
                   file=sys.stderr)
             print_install_hint()
@@ -552,7 +594,7 @@ def main(argv):
 
     print("Building %s (this takes a few minutes)..." % APP_ID)
     build = subprocess.run([
-        "flatpak-builder", "--user", "--force-clean", "--disable-rofiles-fuse",
+        builder, "--user", "--force-clean", "--disable-rofiles-fuse",
         "--repo=" + str(ROOT / "repo"), "build-dir", MANIFEST,
     ])
     if build.returncode != 0:
